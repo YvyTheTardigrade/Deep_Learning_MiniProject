@@ -2,4 +2,4 @@ __pycache__/
 *.png
  data/*.*
 data/celeba/*.*
-
+*.pth
