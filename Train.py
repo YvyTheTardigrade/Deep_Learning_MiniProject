@@ -34,7 +34,7 @@ for x, y in dl.train:
 from model import *
 import tqdm
 
-nb_epochs = 1
+nb_epochs = 2
 
 s_data = info.sigma_data
 c_in = lambda s : 1/torch.sqrt(s_data * s_data + s*s)

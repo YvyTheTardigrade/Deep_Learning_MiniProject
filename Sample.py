@@ -25,7 +25,7 @@ c_out = lambda s : s*s_data/torch.sqrt(s_data * s_data + s*s)
 c_skip = lambda s : s_data*s_data/(s_data * s_data + s*s)
 c_noise = lambda s : torch.log(s)/4
 
-model = Model(checkpoint['image_channels'], 50, 10, 4).to(device)
+model = Model(checkpoint['image_channels'], 50, 10, 64).to(device)
 model.load_state_dict(checkpoint['model_state'])
 
 model.eval()
