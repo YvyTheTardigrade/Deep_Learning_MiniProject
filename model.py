@@ -54,7 +54,7 @@ class ResidualBlock(nn.Module):
         y = y + b1[:, :, None, None]#.view(-1, -1, 1, 1)
         y = self.conv1(F.relu(y))
 
-        y = self.norm2(x)
+        y = self.norm2(y)
         y = y + b2[:, :, None, None]
         y = self.conv2(F.relu(y))
         return x + y
