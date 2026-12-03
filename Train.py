@@ -44,7 +44,7 @@ c_noise = lambda s : torch.log(s)/4
 
 lr = 1e-3
 
-model = Model(info.image_channels, 50, 10, 4).to(device) # 4 ???
+model = Model(info.image_channels, 50, 10, 64).to(device) 
 optimizer = torch.optim.Adam(model.parameters(), lr = lr)
 criterion = nn.MSELoss().to(device) 
 model.train()

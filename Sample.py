@@ -1,4 +1,5 @@
 import matplotlib.pyplot as plt
+from data import *
 import torch
 from torchvision.utils import make_grid
 from PIL import Image
@@ -12,6 +13,8 @@ def build_sigma_schedule(steps, rho=7, sigma_min=2e-3, sigma_max=80):
     max_inv_rho = sigma_max ** (1 / rho)
     sigmas = (max_inv_rho + torch.linspace(0, 1, steps) * (min_inv_rho - max_inv_rho)) ** rho
     return sigmas
+
+
 
 
 checkpoint = torch.load("checkpoint_dbl_condNorm.pth")
@@ -63,3 +66,25 @@ plt.figure(figsize=(15, 5))
 plt.imshow(grid.permute(1, 2, 0).cpu().numpy())
 plt.axis('off')
 plt.show()
+
+
+dl, info = load_dataset_and_make_dataloaders(
+    dataset_name='FashionMNIST',
+    root_dir='data', # choose the directory to store the data 
+    batch_size=32,
+    num_workers=6,   # you can use more workers if you see the GPU is waiting for the batches
+    pin_memory=gpu,  # use pin memory if you're planning to move the data to GPU
+)
+
+
+for x , l in iter(dl.train):
+    _x = x.clamp(-1, 1).add(1).div(2)
+
+    grid = make_grid(_x, nrow=5)
+
+    plt.figure(figsize=(15, 5))
+    plt.imshow(grid.permute(1, 2, 0).cpu().numpy())
+    plt.axis('off')
+    plt.show()
+    print(l)
+    break
