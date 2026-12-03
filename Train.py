@@ -1,0 +1,83 @@
+from data import load_dataset_and_make_dataloaders
+import math
+import matplotlib.pyplot as plt
+import torch
+from PIL import Image
+from torchvision.utils import make_grid
+
+
+def sample_sigma(n, loc=-1.2, scale=1.2, sigma_min=2e-3, sigma_max=80):
+    return (torch.randn(n) * scale + loc).exp().clip(sigma_min, sigma_max)
+
+
+
+gpu = torch.cuda.is_available()
+device = torch.device('cuda:0' if gpu else 'cpu')
+
+dl, info = load_dataset_and_make_dataloaders(
+    dataset_name='FashionMNIST',
+    root_dir='data', # choose the directory to store the data 
+    batch_size=32,
+    num_workers=6,   # you can use more workers if you see the GPU is waiting for the batches
+    pin_memory=gpu,  # use pin memory if you're planning to move the data to GPU
+)
+
+print(info)
+
+for x, y in dl.train:
+    print(x.shape)
+    print(y.shape)
+    break
+
+
+
+from model import *
+import tqdm
+
+nb_epochs = 1
+
+s_data = info.sigma_data
+c_in = lambda s : 1/torch.sqrt(s_data * s_data + s*s)
+c_out = lambda s : s*s_data/torch.sqrt(s_data * s_data + s*s)
+c_skip = lambda s : s_data*s_data/(s_data * s_data + s*s)
+c_noise = lambda s : torch.log(s)/4
+
+lr = 1e-3
+
+model = Model(info.image_channels, 50, 10, 4).to(device) # 4 ???
+optimizer = torch.optim.Adam(model.parameters(), lr = lr)
+criterion = nn.MSELoss().to(device) 
+model.train()
+
+
+
+
+for e in tqdm.tqdm(range(nb_epochs)):
+    for input, _ in iter(dl.train):
+        #input.requires_grad_()
+        input = input.to(device)
+        batch_size = input.shape[0]
+        sigmas = sample_sigma(batch_size).to(device)#.unsqueeze(0)  # batch of sigmas
+        sigmas = sigmas.view(-1, 1, 1, 1)  # sigmas[:, None, None, None]
+        eps = torch.randn_like(input)#(batch_size, 1, 32, 32).to(device)
+
+        x = input + eps * sigmas
+
+        x_out = model(c_in(sigmas) * x, c_noise(sigmas.squeeze(1, 2, 3))) 
+        target = (input - c_skip(sigmas) * x) / c_out(sigmas)
+        loss = criterion(x_out, target)
+
+
+        model.zero_grad()
+        loss.backward()
+        optimizer.step()
+
+    checkpoint = {
+            'image_channels' : info.image_channels,
+            's_data' : s_data,
+            'nb_epochs_finished':e+1,
+            'model_state':model.state_dict(),
+            'optimizer_state':optimizer.state_dict()
+    }
+
+    torch.save(checkpoint, "checkpoint_dbl_condNorm.pth")
