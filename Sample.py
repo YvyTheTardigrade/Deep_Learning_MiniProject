@@ -5,6 +5,7 @@ from torchvision.utils import make_grid
 from PIL import Image
 from model import *
 
+#torch.manual_seed(0)
 gpu = torch.cuda.is_available()
 device = torch.device('cuda:0' if gpu else 'cpu')
 
