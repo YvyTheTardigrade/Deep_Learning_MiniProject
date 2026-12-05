@@ -40,21 +40,21 @@ class NoiseEmbedding(nn.Module):
 class ResidualBlock(nn.Module):
     def __init__(self, nb_channels: int, cond_channels: int) -> None:
         super().__init__()
-        self.lin1   = nn.Linear(cond_channels, nb_channels)
-        self.lin2   = nn.Linear(cond_channels, nb_channels)
+        self.lin1  = nn.Linear(cond_channels, 2*nb_channels)
+        self.lin2  = nn.Linear(cond_channels, 2*nb_channels)
         self.norm1 = nn.BatchNorm2d(nb_channels, affine=False)
         self.conv1 = nn.Conv2d(nb_channels, nb_channels, kernel_size=3, stride=1, padding=1)
         self.norm2 = nn.BatchNorm2d(nb_channels, affine=False)
         self.conv2 = nn.Conv2d(nb_channels, nb_channels, kernel_size=3, stride=1, padding=1) 
 
     def forward(self, x: torch.Tensor, cond: torch.Tensor) -> torch.Tensor:
-        b1 = self.lin1(cond)
-        b2 = self.lin2(cond)
+        b1_gamma, b1_beta = self.lin1(cond).chunk(2, dim=1) # separate into 2 chunks along dim 1
+        b2_gamma, b2_beta = self.lin2(cond).chunk(2, dim=1)
         y = self.norm1(x)
-        y = y + b1[:, :, None, None]#.view(-1, -1, 1, 1)
+        y = y * (b1_gamma[:, :, None, None] + 1) + b1_beta[:, :, None, None]#.view(-1, -1, 1, 1)
         y = self.conv1(F.relu(y))
 
         y = self.norm2(y)
-        y = y + b2[:, :, None, None]
+        y = y* (b2_gamma[:, :, None, None] + 1) + b2_beta[:, :, None, None]
         y = self.conv2(F.relu(y))
         return x + y

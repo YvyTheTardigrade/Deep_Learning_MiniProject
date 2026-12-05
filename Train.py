@@ -34,7 +34,7 @@ for x, y in dl.train:
 from model import *
 import tqdm
 
-nb_epochs = 1
+nb_epochs = 2
 
 s_data = info.sigma_data
 c_in = lambda s : 1/torch.sqrt(s_data * s_data + s*s)
@@ -44,7 +44,7 @@ c_noise = lambda s : torch.log(s)/4
 
 lr = 1e-3
 
-model = Model(info.image_channels, 50, 10, 4).to(device) # 4 ???
+model = Model(info.image_channels, 50, 10, 64).to(device) 
 optimizer = torch.optim.Adam(model.parameters(), lr = lr)
 criterion = nn.MSELoss().to(device) 
 model.train()
