@@ -112,5 +112,5 @@ if __name__ == "__main__":
         break
 
     
-    train(dl, info, nb_epochs=2, lr=1e-3, use_scheduler=False, saving_step=10)
-    train(dl, info, nb_epochs=2, lr=1e-3, use_scheduler=True, saving_step=10)
+    train(dl, info, nb_epochs=100, lr=1e-3, use_scheduler=False, saving_step=10)
+    train(dl, info, nb_epochs=100, lr=1e-3, use_scheduler=True, saving_step=10)
