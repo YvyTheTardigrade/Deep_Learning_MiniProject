@@ -16,7 +16,6 @@ def build_sigma_schedule(steps, rho=7, sigma_min=2e-3, sigma_max=80):
     sigmas = (max_inv_rho + torch.linspace(0, 1, steps) * (min_inv_rho - max_inv_rho)) ** rho
     return sigmas
 
-# "checkpoint_dbl_condNorm.pth"
 def sample_images(model_name, n_images=32, n_denoising_steps=50, display_images=True, sample_identifier="", seed=None):
     if not os.path.exists(model_name):
         print("failed : the requested model is not available")
@@ -38,22 +37,20 @@ def sample_images(model_name, n_images=32, n_denoising_steps=50, display_images=
 
     model.eval()
 
-    sigmas = build_sigma_schedule(steps=n_denoising_steps, rho=7)  # Sequence of decreasing sigmas
-    #print(sigmas.shape)
+    sigmas = build_sigma_schedule(steps=n_denoising_steps, rho=7) # Sequence of decreasing sigmas
     x = torch.randn(n_images, checkpoint['image_channels'], 32, 32) * sigmas[0]  # Initialize with pure gaussian noise ~ N(0, sigmas[0])
-    #sigmas = sigmas.to(device)
     x = x.to(device)
+
     for i, sigma in enumerate(sigmas):
-        #print(sigma.shape)
+
         sigma = torch.tensor([sigma]).to(device)
+
         with torch.no_grad():
             x_denoised = c_skip(sigma) * x + c_out(sigma) * model(c_in(sigma) * x, c_noise(sigma))
         
         sigma_next = sigmas[i + 1] if i < len(sigmas) - 1 else 0
         d = (x - x_denoised) / sigma
-        
-        x = x + d * (sigma_next - sigma)  # Perform one step of Euler's method
-
+        x = x + d * (sigma_next - sigma)
 
     _x = x.clamp(-1, 1).add(1).div(2)
 
@@ -68,6 +65,7 @@ def sample_images(model_name, n_images=32, n_denoising_steps=50, display_images=
 
 
 if __name__ == "__main__":
+
     without_scheduler = "checkpoint.pth"
     with_scheduler = "checkpoint_scheduler.pth"
 
@@ -84,8 +82,8 @@ if __name__ == "__main__":
         pin_memory=gpu,  # use pin memory if you're planning to move the data to GPU
     )
 
-    
     print("training images")
+
     for x , l in iter(dl.train):
         _x = x.clamp(-1, 1).add(1).div(2)
 

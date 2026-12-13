@@ -2,4 +2,6 @@ __pycache__/
 *.png
  data/*.*
 data/celeba/*.*
-*.pth
+!samples_checkpoint_epoch-79*
+!samples_checkpoint_scheduler_epoch-79*
+!loss_checkpoint*

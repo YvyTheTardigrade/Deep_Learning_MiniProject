@@ -13,15 +13,12 @@ def sample_sigma(n, loc=-1.2, scale=1.2, sigma_min=2e-3, sigma_max=80):
     return (torch.randn(n) * scale + loc).exp().clip(sigma_min, sigma_max)
 
 
-
 gpu = torch.cuda.is_available()
 device = torch.device('cuda:0' if gpu else 'cpu')
 if not gpu :
-    proceed = input("USER WARNING : no gpu avaible, do you want to continue (y/n) ?")
+    proceed = input("USER WARNING : no gpu available, do you want to continue (y/n) ?")
     if proceed == "n" :
         exit()
-
-
 
 
 def train(dl, info, nb_epochs, lr, use_scheduler, saving_step=1):
@@ -51,16 +48,15 @@ def train(dl, info, nb_epochs, lr, use_scheduler, saving_step=1):
             #input.requires_grad_()
             input = input.to(device)
             batch_size = input.shape[0]
-            sigmas = sample_sigma(batch_size).to(device)#.unsqueeze(0)  # batch of sigmas
-            sigmas = sigmas.view(-1, 1, 1, 1)  # sigmas[:, None, None, None]
-            eps = torch.randn_like(input)#(batch_size, 1, 32, 32).to(device)
+            sigmas = sample_sigma(batch_size).to(device) #.unsqueeze(0)  # batch of sigmas
+            sigmas = sigmas.view(-1, 1, 1, 1) #sigmas[:, None, None, None]
+            eps = torch.randn_like(input) #(batch_size, 1, 32, 32).to(device)
 
             x = input + eps * sigmas
 
             x_out = model(c_in(sigmas) * x, c_noise(sigmas.squeeze(1, 2, 3))) 
             target = (input - c_skip(sigmas) * x) / c_out(sigmas)
             loss = criterion(x_out, target)
-
 
             model.zero_grad()
             loss.backward()
@@ -71,6 +67,7 @@ def train(dl, info, nb_epochs, lr, use_scheduler, saving_step=1):
         epoch_loss /= len(dl.train)
         losses.append(epoch_loss)
         tqdm.tqdm.write(f"epoch {e+1}: loss = {epoch_loss:.4f}, lr = {lr if not use_scheduler else scheduler.get_last_lr()[0]:.2e}")
+
         checkpoint = {
                 'image_channels' : info.image_channels,
                 's_data' : s_data,
@@ -96,12 +93,13 @@ def train(dl, info, nb_epochs, lr, use_scheduler, saving_step=1):
 
 
 if __name__ == "__main__":
+
     dl, info = load_dataset_and_make_dataloaders(
         dataset_name='FashionMNIST',
-        root_dir='data', # choose the directory to store the data 
+        root_dir='data',
         batch_size=32,
-        num_workers=6,   # you can use more workers if you see the GPU is waiting for the batches
-        pin_memory=gpu,  # use pin memory if you're planning to move the data to GPU
+        num_workers=6,
+        pin_memory=gpu,
     )
 
     print(info)
@@ -111,6 +109,5 @@ if __name__ == "__main__":
         print(y.shape)
         break
 
-    
-    train(dl, info, nb_epochs=100, lr=1e-3, use_scheduler=False, saving_step=10)
-    train(dl, info, nb_epochs=100, lr=1e-3, use_scheduler=True, saving_step=10)
+    train(dl, info, nb_epochs=80, lr=1e-3, use_scheduler=False, saving_step=10)
+    train(dl, info, nb_epochs=80, lr=1e-3, use_scheduler=True, saving_step=10)
