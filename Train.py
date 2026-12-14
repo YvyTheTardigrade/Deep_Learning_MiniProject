@@ -149,5 +149,5 @@ if __name__ == "__main__":
         print(y.shape)
         break
 
-    # train(dl, info, nb_epochs=80, lr=1e-3, use_scheduler=False, saving_step=10)
-    train(dl, info, nb_epochs=1, lr=1e-3, use_scheduler=True, saving_step=20)
+    train(dl, info, nb_epochs=80, lr=1e-3, use_scheduler=False, saving_step=10)
+    train(dl, info, nb_epochs=200, lr=1e-3, use_scheduler=True, saving_step=20)
