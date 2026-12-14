@@ -3,5 +3,5 @@ __pycache__/
  data/*.*
 data/celeba/*.*
 !samples_checkpoint_epoch-79*
-!samples_checkpoint_scheduler_epoch-79*
+!samples_checkpoint_scheduler_epoch-199*
 !loss_checkpoint*
