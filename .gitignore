@@ -2,3 +2,14 @@ __pycache__/
 
  data/*.*
 data/celeba/*.*
+<<<<<<< HEAD
+=======
+*.pth
+.venv
+.vscode
+
+!checkpoint*.pth
+!samples_checkpoint_*epoch*.png
+!loss_checkpoint*
+!FID*.png
+>>>>>>> cb534336b8bccc73fa9b5f5d7c8d5a4887c3206e

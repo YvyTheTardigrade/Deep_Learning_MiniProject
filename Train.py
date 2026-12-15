@@ -4,6 +4,7 @@ import matplotlib.pyplot as plt
 import torch
 from PIL import Image
 from torchvision.utils import make_grid
+from torchmetrics.image.fid import FrechetInceptionDistance
 from model import *
 from Sample import sample_images
 import tqdm
@@ -31,7 +32,14 @@ def train(dl, info, nb_epochs, lr, use_scheduler, saving_step=1):
 
     model = Model(info.image_channels, 50, 10, 64).to(device) 
     optimizer = torch.optim.Adam(model.parameters(), lr = lr)
+
     criterion = nn.MSELoss().to(device) 
+    fid = FrechetInceptionDistance(
+             feature=2048,
+             reset_real_features=False,
+             normalize=True,  # Expects float tensors in [0, 1]
+          ).to(device)
+
     model.train()
     
     scheduler = torch.optim.lr_scheduler.OneCycleLR(
@@ -40,8 +48,18 @@ def train(dl, info, nb_epochs, lr, use_scheduler, saving_step=1):
     ) if use_scheduler else None
 
     losses = []
+    FID_s = []
+    epochs = []
     os.makedirs("images", exist_ok=True)
 
+    print("feeding FID with real images")
+    for real_images, _ in iter(dl.valid):
+        real_images = real_images.to(device).clamp(-1, 1).add(1).div(2)
+        if real_images.shape[1] == 1:
+            real_images = real_images.repeat(1, 3, 1, 1)
+        fid.update(real_images, real=True)
+
+    print("training...")
     for e in tqdm.tqdm(range(nb_epochs)):
         epoch_loss = 0.0
         for input, _ in iter(dl.train):
@@ -66,6 +84,7 @@ def train(dl, info, nb_epochs, lr, use_scheduler, saving_step=1):
 
         epoch_loss /= len(dl.train)
         losses.append(epoch_loss)
+        epochs.append(e)
         tqdm.tqdm.write(f"epoch {e+1}: loss = {epoch_loss:.4f}, lr = {lr if not use_scheduler else scheduler.get_last_lr()[0]:.2e}")
 
         checkpoint = {
@@ -80,16 +99,37 @@ def train(dl, info, nb_epochs, lr, use_scheduler, saving_step=1):
         model_name = model_name + "_scheduler.pth" if use_scheduler else model_name + ".pth"
         torch.save(checkpoint, model_name)
 
+        if e % saving_step == 0 or e == nb_epochs-1:
+            sample_images(model_name=model_name, display_images=False, sample_identifier=f"epoch-{e}", seed=0)
+            artificial_images = sample_images(model_name=model_name, n_images=2000, display_images=False, save_images=False, seed=0)
+            with torch.no_grad():
+                for batch in artificial_images.split(32):
+                    batch = batch.to(device)
+                    if batch.shape[1] == 1:
+                        batch = batch.repeat(1, 3, 1, 1)
+                    fid.update(batch, real=False)     
+
+            score = fid.compute().item()
+            fid.reset()
+            FID_s.append(score)
+
+
         plt.figure()
-        plt.plot(range(1, len(losses) + 1), losses)
+        plt.plot(epochs, losses)
         plt.xlabel("epoch")
         plt.ylabel("loss")
         plt.yscale("log")
         plt.savefig(f"images/loss_{model_name[:-4]}.png", bbox_inches='tight')
         plt.close()
 
-        if e % saving_step == 0 or e == nb_epochs-1:
-            sample_images(model_name=model_name, display_images=False, sample_identifier=f"epoch-{e}", seed=0)
+        plt.figure()
+        plt.plot(epochs, FID_s)
+        plt.xlabel("epoch")
+        plt.ylabel("FID")
+        plt.yscale("log")
+        plt.savefig(f"images/FID_{model_name[:-4]}.png", bbox_inches='tight')
+        plt.close()
+
 
 
 if __name__ == "__main__":
@@ -109,5 +149,5 @@ if __name__ == "__main__":
         print(y.shape)
         break
 
-    # train(dl, info, nb_epochs=80, lr=1e-3, use_scheduler=False, saving_step=10)
+    train(dl, info, nb_epochs=80, lr=1e-3, use_scheduler=False, saving_step=10)
     train(dl, info, nb_epochs=200, lr=1e-3, use_scheduler=True, saving_step=20)

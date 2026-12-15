@@ -16,13 +16,13 @@ def build_sigma_schedule(steps, rho=7, sigma_min=2e-3, sigma_max=80):
     sigmas = (max_inv_rho + torch.linspace(0, 1, steps) * (min_inv_rho - max_inv_rho)) ** rho
     return sigmas
 
-def sample_images(model_name, n_images=32, n_denoising_steps=50, display_images=True, sample_identifier="", seed=None):
+def sample_images(model_name, n_images=32, n_denoising_steps=50, display_images=True, save_images=True, sample_identifier="", seed=None):
     if not os.path.exists(model_name):
         print("failed : the requested model is not available")
         return
-
+    generator = None
     if seed is not None:
-        torch.manual_seed(seed)
+        generator = torch.Generator().manual_seed(seed)
 
     checkpoint = torch.load(model_name)
     s_data = checkpoint['s_data']
@@ -38,7 +38,7 @@ def sample_images(model_name, n_images=32, n_denoising_steps=50, display_images=
     model.eval()
 
     sigmas = build_sigma_schedule(steps=n_denoising_steps, rho=7) # Sequence of decreasing sigmas
-    x = torch.randn(n_images, checkpoint['image_channels'], 32, 32) * sigmas[0]  # Initialize with pure gaussian noise ~ N(0, sigmas[0])
+    x = torch.randn(n_images, checkpoint['image_channels'], 32, 32, generator=generator) * sigmas[0]  # Initialize with pure gaussian noise ~ N(0, sigmas[0])
     x = x.to(device)
 
     for i, sigma in enumerate(sigmas):
@@ -54,14 +54,18 @@ def sample_images(model_name, n_images=32, n_denoising_steps=50, display_images=
 
     _x = x.clamp(-1, 1).add(1).div(2)
 
-    grid = make_grid(_x, nrow=5)
+    if display_images or save_images:
+        grid = make_grid(_x, nrow=5)
 
-    plt.figure(figsize=(15, 5))
-    plt.imshow(grid.permute(1, 2, 0).cpu().numpy())
-    plt.axis('off')
-    plt.savefig(f"images/samples_{model_name[:-4]}_{sample_identifier}_{datetime.now():%Y%m%d_%H%M%S}.png", bbox_inches='tight', dpi=150)
-    if display_images:
-        plt.show()
+        plt.figure(figsize=(15, 5))
+        plt.imshow(grid.permute(1, 2, 0).cpu().numpy())
+        plt.axis('off')
+        plt.savefig(f"images/samples_{model_name[:-4]}_{sample_identifier}_{datetime.now():%Y%m%d_%H%M%S}.png", bbox_inches='tight', dpi=150)
+        if display_images:
+            plt.show()
+
+    return _x
+
 
 
 if __name__ == "__main__":
