@@ -49,6 +49,7 @@ def train(dl, info, nb_epochs, lr, use_scheduler, saving_step=1):
 
     losses = []
     FID_s = []
+    fid_epochs = []
     epochs = []
     os.makedirs("images", exist_ok=True)
 
@@ -63,7 +64,6 @@ def train(dl, info, nb_epochs, lr, use_scheduler, saving_step=1):
     for e in tqdm.tqdm(range(nb_epochs)):
         epoch_loss = 0.0
         for input, _ in iter(dl.train):
-            #input.requires_grad_()
             input = input.to(device)
             batch_size = input.shape[0]
             sigmas = sample_sigma(batch_size).to(device) #.unsqueeze(0)  # batch of sigmas
@@ -109,9 +109,10 @@ def train(dl, info, nb_epochs, lr, use_scheduler, saving_step=1):
                         batch = batch.repeat(1, 3, 1, 1)
                     fid.update(batch, real=False)     
 
-            score = fid.compute().item()
-            fid.reset()
-            FID_s.append(score)
+                score = fid.compute().item()
+                fid.reset()
+                FID_s.append(score)
+                fid_epochs.append(e)
 
 
         plt.figure()
@@ -123,7 +124,7 @@ def train(dl, info, nb_epochs, lr, use_scheduler, saving_step=1):
         plt.close()
 
         plt.figure()
-        plt.plot(epochs, FID_s)
+        plt.plot(fid_epochs, FID_s)
         plt.xlabel("epoch")
         plt.ylabel("FID")
         plt.yscale("log")
@@ -149,5 +150,5 @@ if __name__ == "__main__":
         print(y.shape)
         break
 
-    train(dl, info, nb_epochs=80, lr=1e-3, use_scheduler=False, saving_step=10)
+    train(dl, info, nb_epochs=80, lr=2e-4, use_scheduler=False, saving_step=10)
     train(dl, info, nb_epochs=200, lr=1e-3, use_scheduler=True, saving_step=20)

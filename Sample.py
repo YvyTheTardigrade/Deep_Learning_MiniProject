@@ -49,8 +49,8 @@ def sample_images(model_name, n_images=32, n_denoising_steps=50, display_images=
             x_denoised = c_skip(sigma) * x + c_out(sigma) * model(c_in(sigma) * x, c_noise(sigma))
         
         sigma_next = sigmas[i + 1] if i < len(sigmas) - 1 else 0
-        d = (x - x_denoised) / sigma
-        x = x + d * (sigma_next - sigma)
+        d = (x - x_denoised) / sigma        # x = x + (sigma_next - sigma) * (x - x_denoised) / sigma
+        x = x + d * (sigma_next - sigma)    #   = (sigma_next / sigma) * x + (1 - sigma_next / sigma) * x_denoised  
 
     _x = x.clamp(-1, 1).add(1).div(2)
 
@@ -58,7 +58,7 @@ def sample_images(model_name, n_images=32, n_denoising_steps=50, display_images=
         grid = make_grid(_x, nrow=5)
 
         plt.figure(figsize=(15, 5))
-        plt.imshow(grid.permute(1, 2, 0).cpu().numpy())
+        plt.imshow(grid.permute(1, 2, 0).cpu().numpy()) # matplot except H,W,C tensor
         plt.axis('off')
         plt.savefig(f"images/samples_{model_name[:-4]}_{sample_identifier}_{datetime.now():%Y%m%d_%H%M%S}.png", bbox_inches='tight', dpi=150)
         if display_images:

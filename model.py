@@ -50,8 +50,8 @@ class ResidualBlock(nn.Module):
 
         nn.init.zeros_(self.conv2.weight)
 
-    def forward(self, x: torch.Tensor, cond: torch.Tensor) -> torch.Tensor: # ajout de cond
-        b1_gamma, b1_beta = self.lin1(cond).chunk(2, dim=1) # separate into 2 chunks along dim 1
+    def forward(self, x: torch.Tensor, cond: torch.Tensor) -> torch.Tensor: # ajout de cond (Nx64)
+        b1_gamma, b1_beta = self.lin1(cond).chunk(2, dim=1) # separate into 2 chunks along dim 1 => (N,100) -> 2x(N,50)
         b2_gamma, b2_beta = self.lin2(cond).chunk(2, dim=1)
         y = self.norm1(x)
         y = y * (b1_gamma[:, :, None, None] + 1) + b1_beta[:, :, None, None] #.view(-1, -1, 1, 1)
